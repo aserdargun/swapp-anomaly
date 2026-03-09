@@ -3,6 +3,7 @@ from __future__ import annotations
 import streamlit as st
 import pandas as pd
 import numpy as np
+import torch
 
 from config.settings import AppConfig, ModelConfig, TrainingConfig
 from data.loader import load_csv
@@ -53,6 +54,14 @@ ensemble_method = st.sidebar.selectbox(
     "Ensemble method", ["weighted_average", "max", "voting"]
 )
 
+# Device selection
+available_devices = ["auto", "cpu"]
+if torch.cuda.is_available():
+    available_devices.append("cuda")
+if torch.backends.mps.is_available():
+    available_devices.append("mps")
+device_choice = st.sidebar.selectbox("Device", available_devices)
+
 train_btn = st.sidebar.button("Train Models", type="primary")
 
 # ── Main Area ────────────────────────────────────────────────────────
@@ -91,7 +100,9 @@ if train_btn:
         epochs=epochs,
         batch_size=batch_size,
         learning_rate=learning_rate,
+        device=device_choice,
     )
+    st.sidebar.info(f"Using device: **{train_cfg.get_device()}**")
 
     preprocessor = Preprocessor()
     preprocessor.fit(df, ts_col)
